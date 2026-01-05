@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Key Manager</title>
+<style>
+body{font-family:Arial;background:#0f172a;color:#fff}
+.container{max-width:900px;margin:auto;padding:20px}
+.card{background:#111827;padding:20px;border-radius:12px;margin-top:10px}
+input,select{padding:8px;border-radius:6px;border:none;margin:5px}
+button{padding:10px 15px;border:none;border-radius:8px;background:#3b82f6;color:white}
+table{width:100%;margin-top:10px}
+td,th{padding:8px}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>🔑 Key Manager</h2>
+
+<div class="card">
+<input id="key" placeholder="Key">
+<select id="status">
+<option value="active">Active</option>
+<option value="ban">Banned</option>
+</select>
+<input id="date" type="date">
+<button onclick="addKey()">➕ Add Key</button>
+</div>
+
+<div class="card">
+<table border="1">
+<thead>
+<tr><th>Key</th><th>Status</th><th>Expiry</th><th>Action</th></tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+// CONFIG ————> THAY VÀO CỦA BẠN
+const repoOwner = "YOUR_USERNAME";
+const repoName = "YOUR_REPO";
+const filePath = "keys.json";
+const token = "YOUR_GITHUB_TOKEN";
+
+async function load(){
+let res = await fetch(`https://raw.githubusercontent.com/${repoOwner}/${repoName}/main/${filePath}`);
+keys = await res.json();
+render();
+}
+function render(){
+document.getElementById("list").innerHTML = keys.map((k,i)=>`
+<tr>
+<td>${k.key}</td>
+<td>${k.status}</td>
+<td>${k.expiry}</td>
+<td>
+<button onclick="del(${i})">🗑</button>
+</td>
+</tr>`).join("");
+}
+async function save(){
+await fetch(`https://api.github.com/repos/${repoOwner}/${repoName}/contents/${filePath}`,{
+method:"PUT",
+headers:{Authorization:`token ${token}`},
+body:JSON.stringify({
+message:"update keys",
+content:btoa(JSON.stringify(keys,null,2))
+})
+});
+alert("Saved!");
+}
+function addKey(){
+keys.push({
+key:document.getElementById("key").value,
+status:document.getElementById("status").value,
+expiry:document.getElementById("date").value
+});
+save();load();
+}
+function del(i){
+keys.splice(i,1);
+save();load();
+}
+let keys=[];
+load();
+</script>
+</body>
+</html>
